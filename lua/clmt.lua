@@ -1,7 +1,16 @@
 local M = {}
 
-local state = {
-	stl = nil
+M.default_opts = {
+	autocomplete_commands = {
+		'e', 'edit', 'b', 'buffer', 'cd', 'lcd', 'tcd',
+	}
+}
+
+local completing = false
+local saved = {
+	stl = nil,
+	wim = nil,
+	wop = nil,
 }
 
 local function update_stl()
@@ -11,15 +20,50 @@ local function update_stl()
 	)..' (ctrl-x to toggle)'
 end
 
-function M.setup()
+function M.setup(opts)
+	M.opts = vim.tbl_deep_extend("force", M.default_opts, opts or {})
+
 	local augroup = vim.api.nvim_create_augroup('clmt', { clear = true })
+
+	-- :help cmdline-autocompletion
+	vim.api.nvim_create_autocmd({ 'CmdlineChanged' }, {
+		group = augroup,
+		pattern = { ':' },
+		callback = function()
+			local cmd = vim.fn.getcmdline():match('^(%a+)%s')
+			if vim.tbl_contains(M.opts.autocomplete_commands, cmd)
+			and not completing then
+				completing = true
+				saved.wim = vim.o.wildmode
+				saved.wop = vim.o.wildoptions
+				vim.o.wildmode = 'noselect:lastused,full'
+				vim.o.wildoptions = 'pum'
+			end
+
+			if completing then vim.fn.wildtrigger() end
+		end
+	})
+
+	-- restore wild opts after completing
+	vim.api.nvim_create_autocmd('CmdlineLeave', {
+		group = augroup,
+		pattern = ':',
+		callback = function()
+			if not completing then return end
+			completing = false
+			vim.o.wildmode = saved.wim
+			vim.o.wildoptions = saved.wop
+			saved.wim = nil
+			saved.wop = nil
+		end
+	})
 
 	-- set the statusline
 	vim.api.nvim_create_autocmd({ 'CmdlineEnter' }, {
 		group = augroup,
 		pattern = { "/", "\\?" },
 		callback = function()
-			state.stl = vim.go.statusline
+			saved.stl = vim.go.statusline
 			update_stl()
 			vim.keymap.set('c', '<C-x>', function()
 				vim.o.ignorecase = not vim.o.ignorecase
@@ -34,7 +78,7 @@ function M.setup()
 		group = augroup,
 		pattern = { "/", "\\?" },
 		callback = function()
-			vim.go.statusline = state.stl
+			vim.go.statusline = saved.stl
 			pcall(vim.keymap.del, 'c', '<C-x>')
 		end
 	})
