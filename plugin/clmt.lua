@@ -5,7 +5,7 @@ local state = {
 local augroup = vim.api.nvim_create_augroup('clmt', { clear = true })
 
 local function update_stl()
-	vim.o.statusline = (vim.o.ignorecase
+	vim.go.statusline = (vim.o.ignorecase
 		and '  ignorecase'
 		or 'NoIgnoreCase'
 	)..' (ctrl-x to toggle)'
@@ -16,7 +16,7 @@ vim.api.nvim_create_autocmd({ 'CmdlineEnter' }, {
 	group = augroup,
 	pattern = { "/", "\\?" },
 	callback = function()
-		state.stl = vim.o.statusline
+		state.stl = vim.go.statusline
 		update_stl()
 		vim.keymap.set('c', '<C-x>', function()
 			vim.o.ignorecase = not vim.o.ignorecase
@@ -31,7 +31,7 @@ vim.api.nvim_create_autocmd({ 'CmdlineLeave' }, {
 	group = augroup,
 	pattern = { "/", "\\?" },
 	callback = function()
-		vim.o.statusline = state.stl
+		vim.go.statusline = state.stl
 		pcall(vim.keymap.del, 'c', '<C-x>')
 	end
 })
