@@ -20,6 +20,12 @@ local function update_stl()
 	)..' (ctrl-x to toggle)'
 end
 
+local function should_autocomplete_cmd()
+	if vim.fn.getcmdtype() ~= ':' then return false end
+	local cmd = vim.fn.getcmdline():match('^(%a+)%s')
+	return vim.tbl_contains(M.opts.autocomplete_commands, cmd)
+end
+
 function M.setup(opts)
 	M.opts = vim.tbl_deep_extend("force", M.default_opts, opts or {})
 
@@ -30,9 +36,7 @@ function M.setup(opts)
 		group = augroup,
 		pattern = { ':' },
 		callback = function()
-			local cmd = vim.fn.getcmdline():match('^(%a+)%s')
-			if vim.tbl_contains(M.opts.autocomplete_commands, cmd)
-			and not completing then
+			if should_autocomplete_cmd() and not completing then
 				completing = true
 				saved.wim = vim.o.wildmode
 				saved.wop = vim.o.wildoptions
@@ -91,6 +95,11 @@ function M.setup(opts)
 				'file', 'file_in_path', 'dir', 'dir_in_path',
 			}, vim.fn.getcmdcompltype())
 		) and '<C-d>' or '/'
+	end, { expr = true })
+
+	-- disable ctrl-d for commands that we're autocompleting
+	vim.keymap.set('c', '<C-d>', function()
+		return should_autocomplete_cmd() and '' or '<C-d>'
 	end, { expr = true })
 end
 
