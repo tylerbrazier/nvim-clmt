@@ -2,7 +2,10 @@ local M = {}
 
 M.default_opts = {
 	autocomplete_commands = {
-		'e', 'edit', 'b', 'buffer', 'cd', 'lcd', 'tcd',
+		'e', 'edit',
+		'b', 'buffer',
+		'bd', 'bdelete',
+		'cd', 'lcd', 'tcd',
 	}
 }
 
